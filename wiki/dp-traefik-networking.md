@@ -54,12 +54,12 @@ DP 服务器的解析链路为：
 
 集群中名为 `kube-dns` 的 Service，对应 CoreDNS：
 
-| 项目 | DP 环境值 |
-| --- | --- |
-| 命名空间 | kube-system |
-| Service IP | 10.43.0.10 |
-| DNS 端口 | 53/UDP、53/TCP |
-| 指标端口 | 9153/TCP |
+| 项目       | DP 环境值      |
+| ---------- | -------------- |
+| 命名空间   | kube-system    |
+| Service IP | 10.43.0.10     |
+| DNS 端口   | 53/UDP、53/TCP |
+| 指标端口   | 9153/TCP       |
 
 它主要供 Pod 解析集群内的服务名，例如：
 
@@ -79,23 +79,23 @@ K3s HelmChart → Helm release → Deployment → ReplicaSet → Traefik Pod
 
 此前查到的配置：
 
-| 项目 | 值 |
-| --- | --- |
-| Deployment | kube-system/traefik |
-| 镜像 | rancher/mirrored-library-traefik:3.7.4 |
-| Pod IP | 10.42.0.70 |
-| HTTP 容器端口 | 8000 |
-| HTTPS 容器端口 | 8443 |
-| Service 类型 | LoadBalancer |
-| Service ClusterIP | 10.43.57.150 |
-| LoadBalancer IP | 172.21.92.5 |
+| 项目              | 值                                     |
+| ----------------- | -------------------------------------- |
+| Deployment        | kube-system/traefik                    |
+| 镜像              | rancher/mirrored-library-traefik:3.7.4 |
+| Pod IP            | 10.42.0.70                             |
+| HTTP 容器端口     | 8000                                   |
+| HTTPS 容器端口    | 8443                                   |
+| Service 类型      | LoadBalancer                           |
+| Service ClusterIP | 10.43.57.150                           |
+| LoadBalancer IP   | 172.21.92.5                            |
 
 Traefik Service 端口关系：
 
-| 入口 | Service port | NodePort | Traefik Pod 端口 |
-| --- | --- | --- | --- |
-| HTTP | 80 | 30439 | 8000 |
-| HTTPS | 443 | 32051 | 8443 |
+| 入口  | Service port | NodePort | Traefik Pod 端口 |
+| ----- | ------------ | -------- | ---------------- |
+| HTTP  | 80           | 30439    | 8000             |
+| HTTPS | 443          | 32051    | 8443             |
 
 访问节点的 443 并不要求宿主机有一个 Traefik 进程监听 443。内核的 NAT 规则可以先把流量转发到容器，因此仅查看 `ss` 或 `netstat`，不能完整判断入口流量去向。
 
@@ -126,10 +126,10 @@ DNS 把多个域名解析到同一个 IP 后，Traefik 使用 HTTP Host 和路�
 
 DP 的 `wiseiot/configcenter` Ingress 规则为：
 
-| Host | Path | 后端 Service | Service 端口 |
-| --- | --- | --- | --- |
-| api-configcenter-wiseiot-ensaas.dp.wise-paas.com.cn | /，Prefix | configcenter | 10087 |
-| api2-configcenter-wiseiot-ensaas.dp.wise-paas.com.cn | /，Prefix | configcenter | 10086 |
+| Host                                                 | Path      | 后端 Service | Service 端口 |
+| ---------------------------------------------------- | --------- | ------------ | ------------ |
+| api-configcenter-wiseiot-ensaas.dp.wise-paas.com.cn  | /，Prefix | configcenter | 10087        |
+| api2-configcenter-wiseiot-ensaas.dp.wise-paas.com.cn | /，Prefix | configcenter | 10086        |
 
 这里的 `Prefix` 是 Kubernetes 的路径匹配类型，与项目中“前缀模式表示服务子域名”的命名是两个概念。
 
@@ -150,10 +150,10 @@ DP HTTPS 使用默认 TLSStore 指向的证书，公开证书覆盖 `*.dp.wise-p
 
 NAT 是网络地址转换，可以修改网络包的 IP 地址和端口。
 
-| 类型 | 修改内容 | 示例 |
-| --- | --- | --- |
+| 类型 | 修改内容       | 示例                         |
+| ---- | -------------- | ---------------------------- |
 | DNAT | 目的 IP 或端口 | 节点 443 → Traefik Pod 8443 |
-| SNAT | 来源 IP 或端口 | 内部地址转换成出口地址 |
+| SNAT | 来源 IP 或端口 | 内部地址转换成出口地址       |
 
 Linux 的连接跟踪机制 conntrack 会记录连接及 NAT 映射。返回包经过对应的网络路径时，内核根据连接记录自动做反向转换，通常无需单独编写一条反向 NAT 规则。
 
@@ -173,10 +173,10 @@ Linux 的连接跟踪机制 conntrack 会记录连接及 NAT 映射。返回包�
 
 配置中心生成 `publicAddress`，告诉调用方服务的访问地址；Traefik 需要有对应路由，并且能够连接服务的实际后端。
 
-| 项目模式 | publicAddress 示例 | 网关匹配方式 |
-| --- | --- | --- |
-| 前缀模式，默认 | https://iotedge.example.com | Host |
-| 后缀模式 | https://wise.example.com/iotedge/ | Host + 路径 |
+| 项目模式       | publicAddress 示例                | 网关匹配方式 |
+| -------------- | --------------------------------- | ------------ |
+| 前缀模式，默认 | https://iotedge.example.com       | Host         |
+| 后缀模式       | https://wise.example.com/iotedge/ | Host + 路径  |
 
 后缀模式当前约定：
 
@@ -192,11 +192,11 @@ Linux 的连接跟踪机制 conntrack 会记录连接及 NAT 映射。返回包�
 
 两种部署都可以使用 Traefik，区别在入口暴露和后端发现方式。
 
-| 部署方式 | 入口方式 | 后端发现或配置 |
-| --- | --- | --- |
-| K3s | LoadBalancer Service、ServiceLB 等 | Kubernetes Ingress / EndpointSlice |
+| 部署方式       | 入口方式                           | 后端发现或配置                                     |
+| -------------- | ---------------------------------- | -------------------------------------------------- |
+| K3s            | LoadBalancer Service、ServiceLB 等 | Kubernetes Ingress / EndpointSlice                 |
 | Docker Compose | 发布宿主机 80、443 到 Traefik 容器 | Docker provider 的 labels，或 File / HTTP provider |
-| 二进制 | Traefik 进程监听指定端口 | File / HTTP provider 等 |
+| 二进制         | Traefik 进程监听指定端口           | File / HTTP provider 等                            |
 
 Compose 中，Traefik 和服务可以通过共享 Docker 网络通信，后端地址使用它可访问的容器地址和端口。Docker 端口发布负责把宿主机入口流量送进容器。
 
@@ -218,9 +218,9 @@ flowchart LR
 
 必须分别提供：
 
-| 数据 | 用途 |
-| --- | --- |
-| publicAddress | 生成客户端入口的 Host、路径规则 |
+| 数据           | 用途                            |
+| -------------- | ------------------------------- |
+| publicAddress  | 生成客户端入口的 Host、路径规则 |
 | router.Address | 作为 Traefik 实际连接的后端地址 |
 
 不能直接把 `publicAddress` 当成上游地址，否则可能再次指向网关，造成循环转发。注册的后端地址也必须能从 Traefik 所在网络访问。

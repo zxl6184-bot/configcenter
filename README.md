@@ -12,7 +12,7 @@
 
 | 项目                              | 本地路径                                                   | Git 远端                                                                          | Go Module                                                                     | 说明                                                 |
 | --------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------- |
-| **configcenter（服务端）**  | `/home/wh8199/xiaolin.zhang/gopath/src/configcente`      | `https://Advantech-EBO@dev.azure.com/Advantech-EBO/IoTSuite/_git/configcenter`  | `configcenter`                                                              | 配置中心服务，负责服务注册与发现、数据库实例统一分配 |
+| **configcenter（服务端）**  | `/home/wh8199/xiaolin.zhang/gopath/src/configcenter`      | `https://Advantech-EBO@dev.azure.com/Advantech-EBO/IoTSuite/_git/configcenter`  | `configcenter`                                                              | 配置中心服务，负责服务注册与发现、数据库实例统一分配 |
 | **configcenter-sdk（SDK）** | `/home/wh8199/xiaolin.zhang/gopath/src/configcenter-sdk` | `https://dev.azure.com/Advantech-EBO/IoTSuite-Core-Component/_git/configcenter` | `dev.azure.com/Advantech-EBO/IoTSuite-Core-Component/_git/configcenter.git` | Go SDK，供各微服务接入配置中心使用                   |
 | **configcenter-go-sdk（SDK 对外发布库）** | 同 SDK                                            | `https://dev.azure.com/Advantech-EBO/WISE-IoT_ProductTeam_B/_git/configcenter-go-sdk` | 同上                                                                          | 对外发布库，SDK 的分支与 tag 会同步推送到此仓库      |
 
@@ -20,7 +20,9 @@
 
 | 维度     | configcenter（服务端）               | configcenter-sdk |
 | -------- | ------------------------------------ | ---------------- |
-| 当前版本 | `2.1.7-alpha1`（Makefile `TAG`） | `v0.18.0`      |
+| 本地构建版本 | `2.1.7-alpha11`（Makefile `TAG`） | `v0.18.0` |
+| Helm 默认镜像标签 | `2.1.7-alpha12` | — |
+| Compose 示例镜像标签 | `2.1.7-alpha12` | — |
 | 依赖关系 | 服务端 go.mod 引用 SDK`v0.18.0`    | —               |
 | Go 版本  | 1.25.0                               | 1.22             |
 
@@ -77,7 +79,7 @@ ssh "${QA_SSH_USER}@${QA_SSH_HOST}"
 
 ---
 
-## 3. configcenter 服务端（`/home/wh8199/xiaolin.zhang/gopath/src/configcente`）
+## 3. configcenter 服务端（`/home/wh8199/xiaolin.zhang/gopath/src/configcenter`）
 
 ### 3.1 功能简介
 
@@ -109,6 +111,23 @@ ssh "${QA_SSH_USER}@${QA_SSH_HOST}"
 - `internal_external_ports.xlsx`：内外网端口映射表
 - `.env`：本地数据库连接信息（开发用）
 
+#### Helm 和 Docker Compose 公网地址参数
+
+| 参数 | Helm `values.yaml` | Compose `configcenter.command` | 说明 |
+| --- | --- | --- | --- |
+| 自动生成 | `values.autoGeneratePublic` | `--configCenter.autoGeneratePublic` | Helm 示例为 `true`，Compose 示例为 `false`。需要自动生成时设为 `true`，手动填写的 `publicAddress` 优先 |
+| 地址模式 | `values.isSuffixMode` | `--configCenter.isSuffixMode` | 默认 `false` 为前缀模式，`true` 为后缀模式 |
+| 协议 | `values.isSSL` | `--configCenter.isSSL` | 后缀模式中 `true` 使用 HTTPS，`false` 使用 HTTP |
+| 网关公网端口 | `values.suffixPort` | `--configCenter.suffixPort` | 后缀模式优先使用显式端口。默认为 `0`，表示 HTTPS 443 或 HTTP 80，默认端口在 URL 中省略 |
+| 公网域名 | `values.domain` | `--configCenter.domain`（示例未列出） | 填完整域名。Kubernetes 启动要求填写 |
+| 公网 IP | 当前模板未传入 | `--configCenter.globalIP`（示例未列出） | 后缀模式未配置域名时使用，Docker 留空时由服务端探测本机 IP |
+
+开启后缀模式时，将 `autoGeneratePublic` 和 `isSuffixMode` 设为 `true`。例如用 HTTPS 对外提供 8443 端口时，设置 `isSSL=true`、`suffixPort=8443`，并将 `domain` 设为网关域名。
+
+后缀模式的网关公网端口由 `suffixPort` 和 `isSSL` 决定，无需 Excel。路径按 Router 的 `uriPrefix`、Excel 中的 `uriprefix`、Docker 上匹配的 Traefik `PathPrefix` 顺序查找。前缀模式下，Helm 使用 Ingress，Docker 优先取 Excel 的外部端口，缺少映射时查询 Docker 发布端口。
+
+当前 Compose 示例的 `command` 内有一行 NATS 注释，`docker compose config` 解析时会截断其后的启动参数。上表中的 Compose 参数是服务端支持的启动参数。
+
 ### 3.4 本地运行
 
 ```bash
@@ -127,7 +146,7 @@ cd D:\gopath\src\configcenter
 make          # 构建镜像，参考 build.mk
 ```
 
-关键变量：`TAG=2.1.6-alpha1`、`LIB_VERSION=1.1.7.1-develop`、`SDK_VERSION=v0.17.0`。
+当前 Makefile 使用 `TAG=2.1.7-alpha11`、`LIB_VERSION=1.1.7.1-develop` 和 `SDK_VERSION=v0.18.0`。
 
 ---
 

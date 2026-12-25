@@ -84,14 +84,14 @@ export CONFIG_CENTER_ADDRESS=192.168.55.1:10087
 
 以下配置由部署方在配置中心服务端设置，不写入第三方服务的 `ModuleConfig`：
 
-| 配置                   | 类型/默认值     | 说明                                                                            |
+| 配置                   | 部署示例默认值     | 说明                                                                            |
 | ---------------------- | --------------- | ------------------------------------------------------------------------------- |
 | `isSuffixMode`       | bool，`false` | 是否启用后缀模式                                                                |
 | `isSSL`              | bool，`true`  | `false` 为 HTTP，`true` 为 HTTPS                                            |
 | `suffixPort`         | int，`0`      | `0` 或省略表示协议默认端口；HTTP 80、HTTPS 443。1–65535 表示实际公网入口端口 |
 | `domain`             | string          | 后缀模式的入口域名，不带协议、端口或路径，例如 `gateway.example.com`          |
 | `globalIP`           | string          | `domain` 为空时使用的入口 IP                                                  |
-| `autoGeneratePublic` | bool            | 设为 `true` 才会自动生成公网地址                                              |
+| `autoGeneratePublic` | bool，`true`  | 设为 `true` 才会自动生成公网地址                                              |
 
 ### 4.1 K8s（Helm）
 
@@ -103,6 +103,7 @@ Helm values 会映射为 `--configCenter.*` 启动参数：
 | `values.isSSL`              | `--configCenter.isSSL`            |
 | `values.suffixPort`         | `--configCenter.suffixPort`       |
 | `values.domain`             | `--configCenter.domain`           |
+| `values.globalIP`           | `--configCenter.globalIP`         |
 | `values.autoGeneratePublic` | `--configCenter.autoGeneratePublic` |
 
 ```bash
@@ -114,9 +115,21 @@ helm upgrade --install configcenter ./charts/configcenter \
   --set values.domain=gateway.example.com
 ```
 
-### 4.2 Docker/二进制部署
+### 4.2 Docker Compose
 
-使用 `config.toml` 或启动参数：
+在 `configcenter.command` 中设置以下启动参数：
+
+```text
+--configCenter.isSuffixMode=true
+--configCenter.isSSL=true
+--configCenter.suffixPort=0
+--configCenter.domain=gateway.example.com
+--configCenter.autoGeneratePublic=true
+```
+
+### 4.3 二进制部署
+
+在 `config.toml` 中设置：
 
 ```toml
 [configCenter]
@@ -143,7 +156,9 @@ HTTP 80、HTTPS 443 会在 URL 中省略。`suffixPort` 是公网入口端口，
 后缀模式下路径按以下顺序获取：
 
 1. 使用 Router 注册的 `UriPrefix`。
-2. 未提供时，按服务名和 Router 名从配置中心维护的端口 Excel 第六列 `uriprefix` 读取。
-3. 两处都为空时，`PublicAddress` 返回空。
+2. Docker Compose 未配置路径时，查找唯一匹配的 Traefik `PathPrefix` 标签。
+3. 找不到可用路径时，`PublicAddress` 返回空。
+
+Helm 和 Compose 示例都无需 Excel。迁移使用旧表的服务时，可将表中的路径注册为 `UriPrefix`。
 
 URI 路径会补齐前导 `/`、折叠重复 `/`，并保留显式尾部 `/`。

@@ -2,19 +2,18 @@
 name: cluster-e2e
 description: 将 configcenter 部署到 admin-ensaas-context 的 xiaobai 命名空间并做端到端验证。用于集群测试、部署新镜像、检查集群版本和排查代码未生效。
 ---
-
 # Configcenter 集群端到端测试
 
 ## 环境
 
-| 项目 | 值 |
-| --- | --- |
-| context | `admin-ensaas-context` |
-| namespace | `xiaobai` |
-| release/deployment | `configcenter` |
-| pod label | `app.kubernetes.io/instance=configcenter` |
-| API | `http://127.0.0.1:10086` |
-| registry | `appfactory.wise-paas.com.cn/configcenter/` |
+| 项目               | 值                                            |
+| ------------------ | --------------------------------------------- |
+| context            | `admin-ensaas-context`                      |
+| namespace          | `xiaobai`                                   |
+| release/deployment | `configcenter`                              |
+| pod label          | `app.kubernetes.io/instance=configcenter`   |
+| API                | `http://127.0.0.1:10086`                    |
+| registry           | `appfactory.wise-paas.com.cn/configcenter/` |
 
 Pod 内只有 `wget` 和 `nc`。节点使用 `imagePullPolicy: IfNotPresent`，代码改变后必须使用新 tag。
 
